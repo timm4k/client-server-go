@@ -1,0 +1,368 @@
+basePath: /api/v1
+definitions:
+  api.CreateIncidentDTO:
+    properties:
+      description:
+        example: Core temperature reached 85C
+        maxLength: 10000
+        type: string
+      priority:
+        enum:
+          - low
+          - medium
+          - high
+          - critical
+        example: critical
+        type: string
+      title:
+        example: Gateway overheating
+        maxLength: 100
+        minLength: 3
+        type: string
+    required:
+      - description
+      - priority
+      - title
+    type: object
+  api.ErrorResponse:
+    properties:
+      error:
+        type: string
+      fields:
+        items:
+          $ref: "#/definitions/api.FieldError"
+        type: array
+    type: object
+  api.FieldError:
+    properties:
+      field:
+        type: string
+      message:
+        type: string
+    type: object
+  api.LoginDTO:
+    properties:
+      email:
+        example: engineer@example.com
+        maxLength: 254
+        type: string
+      password:
+        example: local-demo-password
+        type: string
+    required:
+      - email
+      - password
+    type: object
+  api.RegisterDTO:
+    properties:
+      email:
+        example: engineer@example.com
+        maxLength: 254
+        type: string
+      password:
+        example: local-demo-password
+        minLength: 6
+        type: string
+    required:
+      - email
+      - password
+    type: object
+  api.TokenResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  api.UpdateStatusDTO:
+    properties:
+      status:
+        enum:
+          - open
+          - in_progress
+          - resolved
+          - closed
+        example: in_progress
+        type: string
+    required:
+      - status
+    type: object
+  model.Incident:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      priority:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+    type: object
+info:
+  contact: {}
+  description: Technical incident tracking with PostgreSQL, GORM and JWT authentication
+  title: Incident Tracker API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+        - application/json
+      parameters:
+        - description: Login credentials
+          in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/api.LoginDTO"
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: "#/definitions/api.TokenResponse"
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      summary: Authenticate and issue a JWT
+      tags:
+        - Authentication
+  /auth/register:
+    post:
+      consumes:
+        - application/json
+      parameters:
+        - description: Registration credentials
+          in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/api.RegisterDTO"
+      produces:
+        - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: "#/definitions/model.User"
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "409":
+          description: Conflict
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      summary: Register an engineer
+      tags:
+        - Authentication
+  /incidents:
+    get:
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: "#/definitions/model.Incident"
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      summary: List all incidents
+      tags:
+        - Incidents
+    post:
+      consumes:
+        - application/json
+      parameters:
+        - description: Incident details
+          in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/api.CreateIncidentDTO"
+      produces:
+        - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: "#/definitions/model.Incident"
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      security:
+        - BearerAuth: []
+      summary: Create an incident as the authenticated engineer
+      tags:
+        - Incidents
+  /incidents/{id}:
+    delete:
+      parameters:
+        - description: Incident ID
+          in: path
+          minimum: 1
+          name: id
+          required: true
+          type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "404":
+          description: Not Found
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      security:
+        - BearerAuth: []
+      summary: Delete an incident
+      tags:
+        - Incidents
+    get:
+      parameters:
+        - description: Incident ID
+          in: path
+          minimum: 1
+          name: id
+          required: true
+          type: integer
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: "#/definitions/model.Incident"
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "404":
+          description: Not Found
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      summary: Find an incident by ID
+      tags:
+        - Incidents
+  /incidents/{id}/status:
+    patch:
+      consumes:
+        - application/json
+      parameters:
+        - description: Incident ID
+          in: path
+          minimum: 1
+          name: id
+          required: true
+          type: integer
+        - description: New status
+          in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/api.UpdateStatusDTO"
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: "#/definitions/model.Incident"
+        "400":
+          description: Bad Request
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "404":
+          description: Not Found
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: "#/definitions/api.ErrorResponse"
+      security:
+        - BearerAuth: []
+      summary: Change incident status
+      tags:
+        - Incidents
+securityDefinitions:
+  BearerAuth:
+    description: Enter Bearer followed by a space and your JWT token
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

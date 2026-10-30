@@ -1,0 +1,82 @@
+@baseUrl = http://localhost:8080/api/v1
+@email = engineer@example.com
+@password = replace-with-your-local-test-password
+
+### Register an engineer
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Log in and issue a JWT
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Public incident list
+GET {{baseUrl}}/incidents
+
+### Protected creation
+# @name createIncident
+POST {{baseUrl}}/incidents
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "title": "Gateway overheating",
+  "description": "Core temperature reached 85C",
+  "priority": "critical"
+}
+
+### Public incident details
+GET {{baseUrl}}/incidents/{{createIncident.response.body.$.id}}
+
+### Invalid priority returns detailed validation errors
+POST {{baseUrl}}/incidents
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "title": "Gateway overheating",
+  "description": "Core temperature reached 85C",
+  "priority": "urgent"
+}
+
+### Protected status update
+PATCH {{baseUrl}}/incidents/{{createIncident.response.body.$.id}}/status
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "status": "in_progress"
+}
+
+### Missing token blocks deletion
+DELETE {{baseUrl}}/incidents/{{createIncident.response.body.$.id}}
+
+### Invalid token blocks creation
+POST {{baseUrl}}/incidents
+Content-Type: application/json
+Authorization: Bearer invalid-token
+
+{
+  "title": "Unauthorized incident",
+  "description": "This incident must not be saved",
+  "priority": "low"
+}
+
+### Delete with authorization
+DELETE {{baseUrl}}/incidents/{{createIncident.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Deleted incident returns 404
+GET {{baseUrl}}/incidents/{{createIncident.response.body.$.id}}
